@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharePlate | Register</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="auth-page">
+
+    <div class="auth-container">
+        <h1>Join SharePlate</h1>
+        <p>Create your account</p>
+
+        <form id="registerForm">
+            <input type="text" id="name" placeholder="Full Name" required>
+
+            <input type="email" id="email" placeholder="Email Address" required>
+
+            <input type="password" id="password" placeholder="Password" required>
+
+            <input type="text" id="phone" placeholder="Phone Number">
+
+            <input type="text" id="address" placeholder="Address">
+
+            <select id="role" required>
+                <option value="">Select Account Type</option>
+                <option value="donor">Food Donor</option>
+                <option value="ngo">NGO</option>
+            </select>
+
+            <button type="submit">Create Account</button>
+        </form>
+
+        <p id="message"></p>
+
+        <p>Already have an account?
+            <a href="login.html">Login</a>
+        </p>
+    </div>
+
+    <script>
+        document.getElementById("registerForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const user = {
+                name: document.getElementById("name").value,
+                email: document.getElementById("email").value,
+                password: document.getElementById("password").value,
+                phone: document.getElementById("phone").value,
+                address: document.getElementById("address").value,
+                role: document.getElementById("role").value
+            };
+
+            const message = document.getElementById("message");
+
+            try {
+                const response = await fetch("/api/auth/register", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify(user)
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    message.textContent = data.message || "Registration failed";
+                    return;
+                }
+
+                message.textContent = "Registration successful! Please login.";
+                setTimeout(() => {
+                    window.location.href = "login.html";
+                }, 1200);
+
+            } catch (error) {
+                message.textContent = "Unable to connect to server.";
+            }
+        });
+    </script>
+
+</body>
+</html>

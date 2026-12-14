@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SharePlate | Donor Dashboard</title>
+    <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="dashboard-page">
+
+    <nav class="dashboard-nav">
+        <a href="../indexs.html" class="dashboard-logo">SharePlate<span>.</span></a>
+        <div>
+            <span id="userName">Donor Dashboard</span>
+            <button onclick="logout()" class="logout-btn">Logout</button>
+        </div>
+    </nav>
+
+    <main class="dashboard-container">
+
+        <section class="dashboard-heading">
+            <div>
+                <p class="dashboard-tag">DONOR PORTAL</p>
+                <h1>Welcome back!</h1>
+                <p>Make a difference by sharing surplus food.</p>
+            </div>
+        </section>
+
+        <section class="dashboard-stats">
+            <div class="stat-card">
+                <h2 id="totalDonations">0</h2>
+                <p>Total Donations</p>
+            </div>
+            <div class="stat-card">
+                <h2 id="availableDonations">0</h2>
+                <p>Available Food</p>
+            </div>
+            <div class="stat-card">
+                <h2 id="totalRequests">0</h2>
+                <p>Pickup Requests</p>
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Add Food Donation</h2>
+
+            <form id="foodForm" class="dashboard-form">
+
+                <input type="text" id="food_name"
+                    placeholder="Food Name" required>
+
+                <select id="category" required>
+                    <option value="">Select Category</option>
+                    <option value="Cooked Food">Cooked Food</option>
+                    <option value="Bakery">Bakery</option>
+                    <option value="Produce">Produce</option>
+                    <option value="Packaged Food">Packaged Food</option>
+                </select>
+
+                <div class="form-row">
+                    <input type="number" id="quantity"
+                        placeholder="Quantity" min="0.01" step="0.01" required>
+
+                    <select id="quantity_unit" required>
+                        <option value="kg">Kg</option>
+                        <option value="meals">Meals</option>
+                        <option value="packets">Packets</option>
+                        <option value="pieces">Pieces</option>
+                    </select>
+                </div>
+
+                <textarea id="description"
+                    placeholder="Food description"></textarea>
+
+                <label>Expiry Date and Time</label>
+                <input type="datetime-local" id="expiry_time" required>
+
+                <input type="text" id="pickup_address"
+                    placeholder="Pickup Address" required>
+
+                <button type="submit" class="dashboard-btn">
+                    Add Donation
+                </button>
+
+                <p id="foodMessage"></p>
+            </form>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>My Donations</h2>
+            <div id="donationsList" class="dashboard-list">
+                Loading donations...
+            </div>
+        </section>
+
+        <section class="dashboard-section">
+            <h2>Pickup Requests</h2>
+            <div id="requestsList" class="dashboard-list">
+                Loading requests...
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const token = localStorage.getItem("token");
+        const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+        if (!token || user.role !== "donor") {
+            window.location.href = "login.html";
+        }
+
+        document.getElementById("userName").textContent =
+            user.name || "Donor";
+
+        function logout() {
+            localStorage.removeItem("token");
+            localStorage.removeItem("user");
+            window.location.href = "login.html";
+        }
+
+        async function api(url, options = {}) {
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`,
+                    ...options.headers
+                }
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Something went wrong");
+            }
+
+            return data;
+        }
+
+        async function loadDonations() {
+            try {
+                const data = await api("/api/food/my-donations");
+                const donations = Array.isArray(data) ? data : data.donations || [];
+
+                document.getElementById("totalDonations").textContent =
+                    donations.length;
+
+                document.getElementById("availableDonations").textContent =
+                    donations.filter(food => food.status === "available").length;
+
+                const list = document.getElementById("donationsList");
+
+                if (!donations.length) {
+                    list.innerHTML = "<p>No donations added yet.</p>";
+                    return;
+                }
+
+                list.innerHTML = donations.map(food => `
+                    <div class="dashboard-item">
+                        <div>
+                            <h3>${food.food_name}</h3>
+                            <p>${food.quantity} ${food.quantity_unit} · ${food.category}</p>
+                            <span class="status-badge">${food.status}</span>
+                        </div>
+                    </div>
+                `).join("");
+
+            } catch (error) {
+                document.getElementById("donationsList").textContent =
+                    error.message;
+            }
+        }
+
+        async function loadRequests() {
+            try {
+                const data = await api("/api/requests/donor-requests");
+                const requests = Array.isArray(data) ? data : data.requests || [];
+
+                document.getElementById("totalRequests").textContent =
+                    requests.length;
+
+                const list = document.getElementById("requestsList");
+
+                if (!requests.length) {
+                    list.innerHTML = "<p>No pickup requests yet.</p>";
+                    return;
+                }
+
+                list.innerHTML = requests.map(request => `
+                    <div class="dashboard-item">
+                        <div>
+                            <h3>${request.food_name}</h3>
+                            <p>NGO: ${request.ngo_name}</p>
+                            <p>Status: ${request.status}</p>
+                        </div>
+
+                        ${request.status === "pending" ? `
+                            <div class="request-actions">
+                                <button onclick="updateRequest(${request.request_id}, 'accepted')">
+                                    Accept
+                                </button>
+                                <button onclick="updateRequest(${request.request_id}, 'rejected')">
+                                    Reject
+                                </button>
+                            </div>
+                        ` : ""}
+                    </div>
+                `).join("");
+
+            } catch (error) {
+                document.getElementById("requestsList").textContent =
+                    error.message;
+            }
+        }
+
+        async function updateRequest(id, status) {
+            try {
+                await api(`/api/requests/${id}`, {
+                    method: "PATCH",
+                    body: JSON.stringify({ status })
+                });
+
+                alert("Request " + status + " successfully!");
+                loadRequests();
+                loadDonations();
+
+            } catch (error) {
+                alert(error.message);
+            }
+        }
+
+        document.getElementById("foodForm").addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const food = {
+                food_name: document.getElementById("food_name").value,
+                category: document.getElementById("category").value,
+                quantity: document.getElementById("quantity").value,
+                quantity_unit: document.getElementById("quantity_unit").value,
+                description: document.getElementById("description").value,
+                expiry_time: document.getElementById("expiry_time").value,
+                pickup_address: document.getElementById("pickup_address").value
+            };
+
+            try {
+                await api("/api/food", {
+                    method: "POST",
+                    body: JSON.stringify(food)
+                });
+
+                document.getElementById("foodMessage").textContent =
+                    "Food donation added successfully!";
+
+                e.target.reset();
+                loadDonations();
+
+            } catch (error) {
+                document.getElementById("foodMessage").textContent =
+                    error.message;
+            }
+        });
+
+        loadDonations();
+        loadRequests();
+    </script>
+
+</body>
+</html>

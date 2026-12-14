@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SharePlate connects surplus food from restaurants, hotels and individuals with NGOs and communities in need.">
+    <meta name="theme-color" content="#1B4332">
+    <title>SharePlate | Every meal deserves a second chance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <a class="skip" href="#main">Skip to content</a>
+    <div id="progress" aria-hidden="true"></div>
+
+    <header>
+        <nav class="navbar" aria-label="Main">
+            <div class="logo">
+                <img src="asset/logo.png" alt="SharePlate Logo" width="120" height="60">
+            </div>
+
+            <button class="menu-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+
+            <div class="tags nav-links">
+                <ul>
+                    <li><a href="#hero">Home</a></li>
+                    <li><a href="#available">Available Food</a></li>
+                    <li><a href="#about">About</a></li>
+                    <li><a href="#contact">Contact</a></li>
+                    <li><a href="pages/register.html">Donate</a></li>
+                </ul>
+            </div>
+
+            <div class="navbut">
+                <a class="login" href="pages/login.html">Login</a>
+                <a class="getstarted" href="pages/register.html">Get Started</a>
+            </div>
+        </nav>
+    </header>
+
+    <main id="main">
+
+        <section id="hero">
+            <div class="left">
+                <div class="badge">Bridging the hunger gap</div>
+                <div class="fh1"><h1>Every Meal Deserves</h1></div>
+                <div class="sh1"><h1>a Second Chance.</h1></div>
+                <div class="descrp">
+                    Connecting surplus food from restaurants, hotels and individuals with NGOs and communities in need.
+                </div>
+                <div class="mbuttons">
+                    <div class="donate">
+                        <a class="getstarted" href="pages/register.html"><i class="fas fa-hand-holding-heart"></i> Donate Food</a>
+                    </div>
+                    <div class="findfood">
+                        <a class="login" href="#available"><i class="fas fa-search"></i> Find Food</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right">
+                <div class="donateimg">
+                    <img src="asset/donate.png" alt="Volunteers packing donated meals" width="520" height="400">
+                </div>
+            </div>
+        </section>
+
+        <section class="impact-section" aria-label="Our impact">
+            <div class="impact-container">
+                <div class="impact-card"><i class="fa-solid fa-bowl-food"></i><h2>12,500+</h2><p>Meals Shared</p></div>
+                <div class="impact-card"><i class="fa-solid fa-handshake"></i><h2>150+</h2><p>Partner Donors</p></div>
+                <div class="impact-card"><i class="fa-solid fa-building"></i><h2>45+</h2><p>Active NGOs</p></div>
+                <div class="impact-card"><i class="fa-solid fa-leaf"></i><h2>8,200 KG</h2><p>Food Waste Reduced</p></div>
+            </div>
+        </section>
+
+        <!-- LIVE FOOD BOARD (rendered by scripts.js) -->
+        <section class="food-section" id="available">
+            <div class="section-heading">
+                <span>AVAILABLE NOW</span>
+                <h2>Food waiting for a pickup</h2>
+                <p>Listings closest to expiry appear first. Request a pickup and the donor will confirm.</p>
+            </div>
+            <div class="board-tools">
+                <div class="chips" role="group" aria-label="Filter by category">
+                    <button class="chip" data-cat="All" aria-pressed="true">All</button>
+                    <button class="chip" data-cat="Cooked" aria-pressed="false">Cooked meals</button>
+                    <button class="chip" data-cat="Bakery" aria-pressed="false">Bakery</button>
+                    <button class="chip" data-cat="Produce" aria-pressed="false">Produce</button>
+                    <button class="chip" data-cat="Packaged" aria-pressed="false">Packaged</button>
+                </div>
+                <label class="search">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                    <input id="foodSearch" type="search" placeholder="Search food or donor" aria-label="Search food or donor">
+                </label>
+            </div>
+            <div class="food-grid" id="foodGrid" aria-live="polite"></div>
+        </section>
+
+        <section class="how-section" id="how-it-works">
+            <div class="section-heading">
+                <span>HOW IT WORKS</span>
+                <h2>Good Food. Great Impact.</h2>
+                <p>Making food redistribution simple through three easy steps.</p>
+            </div>
+            <div class="how-container">
+                <div class="how-card">
+                    <div class="how-icon"><i class="fa-solid fa-hand-holding-heart"></i></div>
+                    <span class="step">01</span>
+                    <h3>Donate Food</h3>
+                    <p>Donors list their surplus food with details about quantity, location and expiry time.</p>
+                </div>
+                <div class="how-card">
+                    <div class="how-icon"><i class="fa-solid fa-handshake"></i></div>
+                    <span class="step">02</span>
+                    <h3>Connect with NGOs</h3>
+                    <p>Nearby NGOs discover available food donations and request convenient pickups.</p>
+                </div>
+                <div class="how-card">
+                    <div class="how-icon"><i class="fa-solid fa-truck-fast"></i></div>
+                    <span class="step">03</span>
+                    <h3>Deliver Meals</h3>
+                    <p>Approved donations are collected and distributed to communities in need.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="mission-section" id="about">
+            <div class="mission-image">
+                <img src="asset/mission.jpg" alt="Volunteers distributing food" loading="lazy">
+            </div>
+            <div class="mission-content">
+                <span class="section-label">OUR MISSION</span>
+                <h2>Small Acts of Sharing Can Create a Bigger Change.</h2>
+                <p>Millions of meals go to waste every day while countless people struggle with hunger. SharePlate aims to bridge this gap by connecting food donors with NGOs through a simple and accessible platform.</p>
+                <p>We believe every meal has value and every contribution can make a difference. Together, we can build a community where surplus food becomes an opportunity to help others.</p>
+                <a href="pages/about.html" class="mission-btn">Learn More <i class="fa-solid fa-arrow-right"></i></a>
+            </div>
+        </section>
+
+        <section class="why-section">
+            <div class="section-heading">
+                <span>WHY SHAREPLATE</span>
+                <h2>Making Every Meal Count</h2>
+                <p>A smarter way to reduce food waste and support communities.</p>
+            </div>
+            <div class="why-container">
+                <div class="why-card"><i class="fa-solid fa-location-dot"></i><h3>Location-Based Matching</h3><p>Find nearby food donations and connect with local NGOs.</p></div>
+                <div class="why-card"><i class="fa-solid fa-clock"></i><h3>Expiry Priority</h3><p>Prioritize food donations based on their expiry time.</p></div>
+                <div class="why-card"><i class="fa-solid fa-chart-line"></i><h3>Track Your Impact</h3><p>Monitor donations, completed pickups and community impact.</p></div>
+                <div class="why-card"><i class="fa-solid fa-shield-heart"></i><h3>Reliable Connections</h3><p>Bring donors and NGOs together through organized requests.</p></div>
+            </div>
+        </section>
+
+        <section class="cta-section">
+            <div class="cta-content">
+                <span>BE PART OF THE CHANGE</span>
+                <h2>Have Food to Share? Someone Needs It.</h2>
+                <p>Join SharePlate and help transform surplus food into meaningful contributions for communities.</p>
+                <div class="cta-buttons">
+                    <a href="pages/register.html" class="cta-primary">Start Donating <i class="fa-solid fa-arrow-right"></i></a>
+                    <a href="pages/register.html" class="cta-secondary">Join as NGO</a>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer" id="contact">
+        <div class="footer-container">
+            <div class="footer-brand">
+                <h2>Share<span>Plate</span></h2>
+                <p>Connecting surplus food with those who need it. Together, let's reduce food waste and fight hunger.</p>
+            </div>
+            <div class="footer-links">
+                <h3>Quick Links</h3>
+                <a href="#hero">Home</a>
+                <a href="#about">About Us</a>
+                <a href="#how-it-works">How It Works</a>
+                <a href="#contact">Contact</a>
+            </div>
+            <div class="footer-links">
+                <h3>Get Involved</h3>
+                <a href="pages/register.html">Become a Donor</a>
+                <a href="pages/register.html">Join as NGO</a>
+                <a href="pages/login.html">Login</a>
+            </div>
+            <div class="footer-contact">
+                <h3>Contact Us</h3>
+                <p><i class="fa-solid fa-envelope"></i> support@shareplate.com</p>
+                <p><i class="fa-solid fa-location-dot"></i> Bengaluru, India</p>
+                <div class="social-links">
+                    <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+                    <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin"></i></a>
+                    <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook"></i></a>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>© 2026 SharePlate. All rights reserved.</p>
+            <p>Made with <i class="fa-solid fa-heart"></i> for a better tomorrow.</p>
+        </div>
+    </footer>
+
+    <button id="toTop" type="button" aria-label="Back to top"><i class="fa-solid fa-arrow-up"></i></button>
+    <div id="toasts" aria-live="polite"></div>
+
+    <script src="scripts.js" defer></script>
+</body>
+
+</html>
