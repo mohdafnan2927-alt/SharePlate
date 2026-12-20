@@ -1,4 +1,7 @@
-const db = require("../db");
+
+const Food = require("../models/Food");
+const PickupRequest = require("../models/PickupRequest");
+const mongoose = require("mongoose");
 
 // NGO sends pickup request
 const createRequest = async (req, res) => {
@@ -6,42 +9,38 @@ const createRequest = async (req, res) => {
         const { food_id } = req.body;
         const ngo_id = req.user.user_id;
 
-        if (!food_id) {
-            return res.status(400).json({ message: "Food ID is required" });
+        if (!mongoose.isValidObjectId(food_id)) {
+            return res.status(400).json({ message: "Invalid food ID" });
         }
 
-        const [food] = await db.query(
-            `SELECT * FROM food_donations
-             WHERE food_id = ?
-             AND status = 'available'
-             AND expiry_time > NOW()`,
-            [food_id]
-        );
+        const food = await Food.findOne({
+            _id: food_id,
+            status: "available",
+            expiry_time: { $gt: new Date() }
+        });
 
-        if (food.length === 0) {
+        if (!food) {
             return res.status(404).json({
                 message: "Food is unavailable or expired"
             });
         }
 
-        const [existing] = await db.query(
-            `SELECT * FROM pickup_requests
-             WHERE food_id = ? AND ngo_id = ?
-             AND status IN ('pending', 'accepted')`,
-            [food_id, ngo_id]
-        );
+        const existing = await PickupRequest.findOne({
+            food_id,
+            ngo_id,
+            status: { $in: ["pending", "accepted"] }
+        });
 
-        if (existing.length > 0) {
+        if (existing) {
             return res.status(400).json({
                 message: "You have already requested this food"
             });
         }
 
-        await db.query(
-            `INSERT INTO pickup_requests (food_id, ngo_id)
-             VALUES (?, ?)`,
-            [food_id, ngo_id]
-        );
+        await PickupRequest.create({
+            food_id,
+            ngo_id
+        });
 
         res.status(201).json({
             message: "Pickup request sent successfully!"
@@ -56,17 +55,11 @@ const createRequest = async (req, res) => {
 // NGO views their requests
 const getMyRequests = async (req, res) => {
     try {
-        const ngo_id = req.user.user_id;
-
-        const [requests] = await db.query(
-            `SELECT pr.*, fd.food_name, fd.quantity,
-                    fd.quantity_unit, fd.pickup_address
-             FROM pickup_requests pr
-             JOIN food_donations fd ON pr.food_id = fd.food_id
-             WHERE pr.ngo_id = ?
-             ORDER BY pr.requested_at DESC`,
-            [ngo_id]
-        );
+        const requests = await PickupRequest.find({
+            ngo_id: req.user.user_id
+        })
+        .populate("food_id")
+        .sort({ requested_at: -1 });
 
         res.json(requests);
 
@@ -79,18 +72,18 @@ const getMyRequests = async (req, res) => {
 // Donor views requests for their food
 const getDonorRequests = async (req, res) => {
     try {
-        const donor_id = req.user.user_id;
+        const foods = await Food.find({
+            donor_id: req.user.user_id
+        }).select("_id");
 
-        const [requests] = await db.query(
-            `SELECT pr.*, fd.food_name, fd.quantity,
-                    u.name AS ngo_name, u.phone AS ngo_phone
-             FROM pickup_requests pr
-             JOIN food_donations fd ON pr.food_id = fd.food_id
-             JOIN users u ON pr.ngo_id = u.user_id
-             WHERE fd.donor_id = ?
-             ORDER BY pr.requested_at DESC`,
-            [donor_id]
-        );
+        const foodIds = foods.map(food => food._id);
+
+        const requests = await PickupRequest.find({
+            food_id: { $in: foodIds }
+        })
+        .populate("food_id")
+        .populate("ngo_id", "name phone")
+        .sort({ requested_at: -1 });
 
         res.json(requests);
 
@@ -101,43 +94,49 @@ const getDonorRequests = async (req, res) => {
 
 
 // Donor accepts or rejects request
-const updateRequestStatus = async (req, res) => {
+const updateRequest = async (req, res) => {
     try {
         const { status } = req.body;
         const { request_id } = req.params;
-        const donor_id = req.user.user_id;
 
         if (!["accepted", "rejected"].includes(status)) {
-            return res.status(400).json({
-                message: "Invalid status"
-            });
+            return res.status(400).json({ message: "Invalid status" });
         }
 
-        const [result] = await db.query(
-            `UPDATE pickup_requests pr
-             JOIN food_donations fd ON pr.food_id = fd.food_id
-             SET pr.status = ?
-             WHERE pr.request_id = ?
-             AND fd.donor_id = ?
-             AND pr.status = 'pending'`,
-            [status, request_id, donor_id]
-        );
+        const request = await PickupRequest.findOne({
+            _id: request_id,
+            status: "pending"
+        }).populate("food_id");
 
-        if (result.affectedRows === 0) {
+        if (!request) {
             return res.status(404).json({
                 message: "Request not found or already processed"
             });
         }
 
-        if (status === "accepted") {
-            await db.query(
-                `UPDATE food_donations fd
-                 JOIN pickup_requests pr ON fd.food_id = pr.food_id
-                 SET fd.status = 'reserved'
-                 WHERE pr.request_id = ?`,
-                [request_id]
-            );
+        if (request.food_id.donor_id.toString() !== req.user.user_id) {
+            return res.status(403).json({ message: "Not your donation" });
         }
+
+        if (status === "accepted") {
+            const food = await Food.findOneAndUpdate(
+                {
+                    _id: request.food_id._id,
+                    status: "available"
+                },
+                { status: "reserved" },
+                { new: true }
+            );
+
+            if (!food) {
+                return res.status(409).json({
+                    message: "Food is no longer available"
+                });
+            }
+        }
+
+        request.status = status;
+        await request.save();
 
         res.json({
             message: `Request ${status} successfully`
@@ -147,69 +146,46 @@ const updateRequestStatus = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
-// NGO marks pickup as completed
-const completePickup = async (req, res) => {
-    const connection = await db.getConnection();
 
+
+// NGO marks pickup as completed
+const completeRequest = async (req, res) => {
     try {
         const { request_id } = req.params;
-        const ngo_id = req.user.user_id;
 
-        await connection.beginTransaction();
+        const request = await PickupRequest.findOne({
+            _id: request_id,
+            ngo_id: req.user.user_id,
+            status: "accepted"
+        });
 
-        const [requests] = await connection.query(
-            `SELECT * FROM pickup_requests
-             WHERE request_id = ?
-             AND ngo_id = ?
-             AND status = 'accepted'
-             FOR UPDATE`,
-            [request_id, ngo_id]
-        );
-
-        if (requests.length === 0) {
-            await connection.rollback();
-
+        if (!request) {
             return res.status(404).json({
                 message: "Accepted request not found"
             });
         }
 
-        await connection.query(
-            `UPDATE pickup_requests
-             SET status = 'completed'
-             WHERE request_id = ?`,
-            [request_id]
-        );
+        request.status = "completed";
+        await request.save();
 
-        await connection.query(
-            `UPDATE food_donations
-             SET status = 'completed'
-             WHERE food_id = ?`,
-            [requests[0].food_id]
-        );
-
-        await connection.commit();
+        await Food.findByIdAndUpdate(request.food_id, {
+            status: "completed"
+        });
 
         res.json({
             message: "Pickup completed successfully!"
         });
 
     } catch (error) {
-        await connection.rollback();
-
-        res.status(500).json({
-            message: error.message
-        });
-
-    } finally {
-        connection.release();
+        res.status(500).json({ message: error.message });
     }
 };
+
 
 module.exports = {
     createRequest,
     getMyRequests,
     getDonorRequests,
-    updateRequestStatus,
-    completePickup
+    updateRequest,
+    completeRequest
 };

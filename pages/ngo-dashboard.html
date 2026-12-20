@@ -6,10 +6,12 @@
     <title>SharePlate | NGO Dashboard</title>
     <link rel="stylesheet" href="../styles.css">
 </head>
+
 <body class="dashboard-page">
 
     <nav class="dashboard-nav">
         <a href="../indexs.html" class="dashboard-logo">SharePlate<span>.</span></a>
+
         <div>
             <span id="userName">NGO Dashboard</span>
             <button onclick="logout()" class="logout-btn">Logout</button>
@@ -24,54 +26,97 @@
             <p>Find available food and help distribute it to people in need.</p>
         </section>
 
+
+        <!-- Dashboard Statistics -->
+
         <section class="dashboard-stats">
+
             <div class="stat-card">
                 <h2 id="availableCount">0</h2>
                 <p>Available Donations</p>
             </div>
+
             <div class="stat-card">
                 <h2 id="requestCount">0</h2>
                 <p>My Requests</p>
             </div>
+
             <div class="stat-card">
                 <h2 id="completedCount">0</h2>
                 <p>Completed Pickups</p>
             </div>
+
         </section>
 
-       <section class="dashboard-section">
-    <h2>Available Food Donations</h2>
 
-    <input type="text" id="foodSearch"
-        placeholder="Search food..."
-        class="ngo-search">
-
-    <div class="food-filters">
-        <button class="filter-btn active" data-category="all">All</button>
-        <button class="filter-btn" data-category="cooked">Cooked</button>
-        <button class="filter-btn" data-category="bakery">Bakery</button>
-        <button class="filter-btn" data-category="produce">Produce</button>
-        <button class="filter-btn" data-category="packaged">Packaged</button>
-    </div>
-
-    <div id="availableFoods" class="ngo-food-grid">
-        Loading available food...
-    </div>
-</section>
+        <!-- Available Food -->
 
         <section class="dashboard-section">
+
+            <h2>Available Food Donations</h2>
+
+            <input
+                type="text"
+                id="foodSearch"
+                placeholder="Search food..."
+                class="ngo-search"
+            >
+
+            <div class="food-filters">
+
+                <button class="filter-btn active" data-category="all">
+                    All
+                </button>
+
+                <button class="filter-btn" data-category="cooked">
+                    Cooked
+                </button>
+
+                <button class="filter-btn" data-category="bakery">
+                    Bakery
+                </button>
+
+                <button class="filter-btn" data-category="produce">
+                    Produce
+                </button>
+
+                <button class="filter-btn" data-category="packaged">
+                    Packaged
+                </button>
+
+            </div>
+
+            <div id="availableFoods" class="ngo-food-grid">
+                Loading available food...
+            </div>
+
+        </section>
+
+
+        <!-- My Requests -->
+
+        <section class="dashboard-section">
+
             <h2>My Pickup Requests</h2>
 
             <div id="myRequests" class="dashboard-list">
                 Loading requests...
             </div>
+
         </section>
 
     </main>
 
+
     <script>
+
+        /* ---------- Authentication ---------- */
+
         const token = localStorage.getItem("token");
-        const user = JSON.parse(localStorage.getItem("user") || "{}");
+
+        const user = JSON.parse(
+            localStorage.getItem("user") || "{}"
+        );
 
         if (!token || user.role !== "ngo") {
             window.location.href = "login.html";
@@ -80,205 +125,523 @@
         document.getElementById("userName").textContent =
             user.name || "NGO";
 
+
         function logout() {
+
             localStorage.removeItem("token");
             localStorage.removeItem("user");
+
             window.location.href = "login.html";
+
         }
 
+
+        /* ---------- Helper functions ---------- */
+
+        function escapeHTML(value) {
+
+            return String(value ?? "").replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[char]);
+
+        }
+
+
+        function getId(item) {
+
+            if (!item) return "";
+
+            return item._id || item.food_id || item.request_id || "";
+
+        }
+
+
+        /* ---------- API function ---------- */
+
         async function api(url, options = {}) {
+
             const response = await fetch(url, {
+
                 ...options,
+
                 headers: {
+
                     "Content-Type": "application/json",
+
                     "Authorization": `Bearer ${token}`,
+
                     ...options.headers
+
                 }
+
             });
 
             const data = await response.json();
 
             if (!response.ok) {
-                throw new Error(data.message || "Something went wrong");
+
+                throw new Error(
+                    data.message || "Something went wrong"
+                );
+
             }
 
             return data;
+
         }
+
+
+        /* ---------- Food data ---------- */
 
         let foods = [];
 
+        let selectedCategory = "all";
+
+
+        /* ---------- Load available foods ---------- */
+
         async function loadFoods() {
-            const container = document.getElementById("availableFoods");
+
+            const container =
+                document.getElementById("availableFoods");
 
             try {
+
+                container.textContent = "Loading available food...";
+
                 const data = await api("/api/food/available");
-                foods = Array.isArray(data) ? data : data.foods || [];
+
+                foods = Array.isArray(data)
+                    ? data
+                    : data.foods || [];
+
 
                 document.getElementById("availableCount").textContent =
                     foods.length;
 
-                displayFoods(foods);
+                filterFoods();
+
 
             } catch (error) {
+
                 container.textContent = error.message;
+
             }
+
         }
+
+
+        /* ---------- Display food cards ---------- */
 
         function displayFoods(items) {
-            const container = document.getElementById("availableFoods");
+
+            const container =
+                document.getElementById("availableFoods");
+
 
             if (!items.length) {
-                container.innerHTML = "<p>No available food donations right now.</p>";
+
+                container.innerHTML =
+                    "<p>No available food donations right now.</p>";
+
                 return;
+
             }
 
-            container.innerHTML = items.map(food => `
-                <div class="ngo-food-card">
-                    <span class="status-badge">Available</span>
-                    <h3>${food.food_name}</h3>
-                    <p>${food.category}</p>
-                    <p><strong>Quantity:</strong> ${food.quantity} ${food.quantity_unit}</p>
-                    <p><strong>Donor:</strong> ${food.donor_name}</p>
-                    <p><strong>Pickup:</strong> ${food.pickup_address}</p>
-                    <p><strong>Expiry:</strong> ${new Date(food.expiry_time).toLocaleString()}</p>
-                    <p>${food.description || ""}</p>
 
-                    <button class="dashboard-btn"
-                        onclick="sendRequest(${food.food_id})">
-                        Request Pickup
-                    </button>
-                </div>
-            `).join("");
+            container.innerHTML = items.map(food => {
+
+                const foodId = getId(food);
+
+                const donorName =
+                    food.donor_id?.name ||
+                    food.donor_name ||
+                    "Donor";
+
+                const donorPhone =
+                    food.donor_id?.phone ||
+                    food.donor_phone ||
+                    "";
+
+                return `
+
+                    <div class="ngo-food-card">
+
+                        <span class="status-badge">
+                            Available
+                        </span>
+
+                        <h3>
+                            ${escapeHTML(food.food_name)}
+                        </h3>
+
+                        <p>
+                            ${escapeHTML(food.category)}
+                        </p>
+
+                        <p>
+                            <strong>Quantity:</strong>
+                            ${escapeHTML(food.quantity)}
+                            ${escapeHTML(food.quantity_unit)}
+                        </p>
+
+                        <p>
+                            <strong>Donor:</strong>
+                            ${escapeHTML(donorName)}
+                        </p>
+
+                        ${donorPhone ? `
+                            <p>
+                                <strong>Contact:</strong>
+                                ${escapeHTML(donorPhone)}
+                            </p>
+                        ` : ""}
+
+                        <p>
+                            <strong>Pickup:</strong>
+                            ${escapeHTML(food.pickup_address)}
+                        </p>
+
+                        <p>
+                            <strong>Expiry:</strong>
+                            ${food.expiry_time
+                                ? escapeHTML(new Date(food.expiry_time).toLocaleString())
+                                : "Not specified"}
+                        </p>
+
+                        <p>
+                            ${escapeHTML(food.description || "")}
+                        </p>
+
+                        <button
+                            class="dashboard-btn request-btn"
+                            data-id="${escapeHTML(foodId)}"
+                        >
+                            Request Pickup
+                        </button>
+
+                    </div>
+
+                `;
+
+            }).join("");
+
         }
 
-        async function sendRequest(foodId) {
-            if (!confirm("Are you sure you want to request this food?")) {
-                return;
-            }
 
-            try {
-                const data = await api("/api/requests", {
-                    method: "POST",
-                    body: JSON.stringify({ food_id: foodId })
-                });
+        /* ---------- Request food pickup ---------- */
 
-                alert(data.message || "Pickup request sent!");
-                loadFoods();
-                loadRequests();
+        document.getElementById("availableFoods")
+            .addEventListener("click", async e => {
 
-            } catch (error) {
-                alert(error.message);
-            }
-        }
+                const button = e.target.closest(".request-btn");
+
+                if (!button) return;
+
+                const foodId = button.dataset.id;
+
+                if (!foodId) return;
+
+                if (!confirm("Are you sure you want to request this food?")) {
+                    return;
+                }
+
+                try {
+
+                    button.disabled = true;
+
+                    const data = await api("/api/requests", {
+
+                        method: "POST",
+
+                        body: JSON.stringify({
+                            food_id: foodId
+                        })
+
+                    });
+
+
+                    alert(data.message || "Pickup request sent!");
+
+                    await Promise.all([
+                        loadFoods(),
+                        loadRequests()
+                    ]);
+
+
+                } catch (error) {
+
+                    alert(error.message);
+
+                    button.disabled = false;
+
+                }
+
+            });
+
+
+        /* ---------- Load my pickup requests ---------- */
 
         async function loadRequests() {
-            const container = document.getElementById("myRequests");
+
+            const container =
+                document.getElementById("myRequests");
 
             try {
+
                 const data = await api("/api/requests/my-requests");
-                const requests = Array.isArray(data) ? data : data.requests || [];
+
+                const requests = Array.isArray(data)
+                    ? data
+                    : data.requests || [];
+
 
                 document.getElementById("requestCount").textContent =
                     requests.length;
 
                 document.getElementById("completedCount").textContent =
-                    requests.filter(r => r.status === "completed").length;
+                    requests.filter(
+                        r => r.status === "completed"
+                    ).length;
+
 
                 if (!requests.length) {
-                    container.innerHTML = "<p>You haven't made any pickup requests yet.</p>";
+
+                    container.innerHTML =
+                        "<p>You haven't made any pickup requests yet.</p>";
+
+                    return;
+
+                }
+
+
+                container.innerHTML = requests.map(request => {
+
+                    const food = request.food_id || {};
+
+                    const foodName =
+                        food.food_name ||
+                        request.food_name ||
+                        "Food Donation";
+
+                    const quantity =
+                        food.quantity ??
+                        request.quantity ??
+                        "";
+
+                    const unit =
+                        food.quantity_unit ||
+                        request.quantity_unit ||
+                        "";
+
+                    const requestId = getId(request);
+
+
+                    return `
+
+                        <div class="dashboard-item">
+
+                            <div>
+
+                                <h3>
+                                    ${escapeHTML(foodName)}
+                                </h3>
+
+                                <p>
+                                    Quantity:
+                                    ${escapeHTML(quantity)}
+                                    ${escapeHTML(unit)}
+                                </p>
+
+                                <p>
+                                    Status:
+                                    <span class="status-badge">
+                                        ${escapeHTML(request.status)}
+                                    </span>
+                                </p>
+
+                            </div>
+
+
+                            ${request.status === "accepted" ? `
+
+                                <button
+                                    class="dashboard-btn complete-btn"
+                                    data-id="${escapeHTML(requestId)}"
+                                >
+                                    Mark Pickup Completed
+                                </button>
+
+                            ` : ""}
+
+                        </div>
+
+                    `;
+
+                }).join("");
+
+
+            } catch (error) {
+
+                container.textContent = error.message;
+
+            }
+
+        }
+
+
+        /* ---------- Complete pickup ---------- */
+
+        document.getElementById("myRequests")
+            .addEventListener("click", async e => {
+
+                const button = e.target.closest(".complete-btn");
+
+                if (!button) return;
+
+                const requestId = button.dataset.id;
+
+                if (!requestId) return;
+
+                if (!confirm("Confirm that this food pickup is completed?")) {
                     return;
                 }
 
-                container.innerHTML = requests.map(request => `
-                    <div class="dashboard-item">
-                        <div>
-                            <h3>${request.food_name}</h3>
-                            <p>Quantity: ${request.quantity} ${request.quantity_unit}</p>
-                            <p>Status: <span class="status-badge">${request.status}</span></p>
-                        </div>
+                try {
 
-                        ${request.status === "accepted" ? `
-                            <button class="dashboard-btn"
-                                onclick="completePickup(${request.request_id})">
-                                Mark Pickup Completed
-                            </button>
-                        ` : ""}
-                    </div>
-                `).join("");
+                    button.disabled = true;
 
-            } catch (error) {
-                container.textContent = error.message;
-            }
+                    const data = await api(
+                        `/api/requests/${encodeURIComponent(requestId)}/complete`,
+                        {
+                            method: "PATCH"
+                        }
+                    );
+
+
+                    alert(data.message || "Pickup completed!");
+
+                    await Promise.all([
+                        loadRequests(),
+                        loadFoods()
+                    ]);
+
+
+                } catch (error) {
+
+                    alert(error.message);
+
+                    button.disabled = false;
+
+                }
+
+            });
+
+
+        /* ---------- Search and category filters ---------- */
+
+        function filterFoods() {
+
+            const search = document.getElementById("foodSearch")
+                .value.trim().toLowerCase();
+
+
+            const filtered = foods.filter(food => {
+
+                const name =
+                    (food.food_name || "").toLowerCase();
+
+                const category =
+                    (food.category || "").toLowerCase();
+
+                const donor =
+                    (food.donor_id?.name || food.donor_name || "")
+                        .toLowerCase();
+
+                const matchesSearch =
+                    name.includes(search) ||
+                    category.includes(search) ||
+                    donor.includes(search);
+
+
+                let matchesCategory = true;
+
+
+                if (selectedCategory === "cooked") {
+
+                    matchesCategory = category.includes("cooked");
+
+                } else if (selectedCategory === "bakery") {
+
+                    matchesCategory = category.includes("bakery");
+
+                } else if (selectedCategory === "produce") {
+
+                    matchesCategory =
+                        category.includes("produce") ||
+                        category.includes("vegetable");
+
+                } else if (selectedCategory === "packaged") {
+
+                    matchesCategory = category.includes("packaged");
+
+                }
+
+
+                return matchesSearch && matchesCategory;
+
+            });
+
+
+            displayFoods(filtered);
+
         }
 
-        async function completePickup(requestId) {
-            if (!confirm("Confirm that this food pickup is completed?")) {
-                return;
-            }
 
-            try {
-                const data = await api(`/api/requests/${requestId}/complete`, {
-                    method: "PATCH"
+        /* ---------- Search input ---------- */
+
+        document.getElementById("foodSearch")
+            .addEventListener("input", filterFoods);
+
+
+        /* ---------- Filter buttons ---------- */
+
+        document.querySelectorAll(".filter-btn")
+            .forEach(button => {
+
+                button.addEventListener("click", () => {
+
+                    document.querySelector(".filter-btn.active")
+                        ?.classList.remove("active");
+
+                    button.classList.add("active");
+
+                    selectedCategory = button.dataset.category;
+
+                    filterFoods();
+
                 });
 
-                alert(data.message || "Pickup completed!");
-                loadRequests();
-                loadFoods();
+            });
 
-            } catch (error) {
-                alert(error.message);
-            }
+
+        /* ---------- Initial loading ---------- */
+
+        async function loadDashboard() {
+
+            await Promise.all([
+                loadFoods(),
+                loadRequests()
+            ]);
+
         }
 
-        let selectedCategory = "all";
+        loadDashboard();
 
-function filterFoods() {
-    const search = document.getElementById("foodSearch")
-        .value.toLowerCase();
-
-    const filtered = foods.filter(food => {
-        const name = food.food_name.toLowerCase();
-        const category = food.category.toLowerCase();
-
-        const matchesSearch =
-            name.includes(search) || category.includes(search);
-
-        let matchesCategory = true;
-
-        if (selectedCategory === "cooked") {
-            matchesCategory = category.includes("cooked");
-        } else if (selectedCategory === "bakery") {
-            matchesCategory = category.includes("bakery");
-        } else if (selectedCategory === "produce") {
-            matchesCategory = category.includes("produce") ||
-                              category.includes("vegetable");
-        } else if (selectedCategory === "packaged") {
-            matchesCategory = category.includes("packaged");
-        }
-
-        return matchesSearch && matchesCategory;
-    });
-
-    displayFoods(filtered);
-}
-
-document.getElementById("foodSearch")
-    .addEventListener("input", filterFoods);
-
-document.querySelectorAll(".filter-btn").forEach(button => {
-    button.addEventListener("click", () => {
-        document.querySelector(".filter-btn.active")
-            ?.classList.remove("active");
-
-        button.classList.add("active");
-        selectedCategory = button.dataset.category;
-
-        filterFoods();
-    });
-});
-
-        loadFoods();
-        loadRequests();
     </script>
 
 </body>

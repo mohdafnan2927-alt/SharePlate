@@ -1737,3 +1737,307 @@ header.hide {
         padding: 28px 22px;
     }
 }
+.dashboard-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.dashboard-form input,
+.dashboard-form select,
+.dashboard-form textarea {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1px solid #dedede;
+    border-radius: 10px;
+    background: #fafafa;
+    font-size: 15px;
+    font-family: inherit;
+    box-sizing: border-box;
+}
+
+.dashboard-form input:focus,
+.dashboard-form select:focus,
+.dashboard-form textarea:focus {
+    outline: none;
+    border-color: #baff00;
+    background: #fff;
+}
+
+.dashboard-form textarea {
+    min-height: 100px;
+    resize: vertical;
+}
+
+#foodImage {
+    padding: 12px;
+    border: 1px dashed #aaa;
+    background: #fafafa;
+    cursor: pointer;
+}
+
+#scanBtn {
+    width: fit-content;
+    padding: 13px 24px;
+    border: none;
+    border-radius: 10px;
+    background: #baff00;
+    color: #111;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+#scanBtn:hover {
+    background: #a5e600;
+    transform: translateY(-2px);
+}
+
+#scanBtn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+#foodPreview {
+    object-fit: cover;
+    border: 1px solid #ddd;
+}
+
+#scanMessage,
+#foodMessage {
+    font-size: 14px;
+    color: #555;
+}
+
+.dashboard-form hr {
+    width: 100%;
+    border: 0;
+    border-top: 1px solid #e5e5e5;
+}
+
+.form-row {
+    display: flex;
+    gap: 15px;
+}
+
+@media (max-width: 600px) {
+    .form-row {
+        flex-direction: column;
+    }
+}
+/* AI FOOD SCANNER */
+
+.ai-scanner {
+    background: #f8f9f6;
+    border: 1px solid #e5e8df;
+    border-radius: 16px;
+    padding: 24px;
+    margin: 15px 0 25px;
+}
+
+.scanner-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.scanner-icon {
+    width: 45px;
+    height: 45px;
+    display: grid;
+    place-items: center;
+    background: #dfff9c;
+    border-radius: 12px;
+    font-size: 25px;
+}
+
+.scanner-title h3 {
+    margin: 0 0 5px;
+    font-size: 18px;
+}
+
+.scanner-title p {
+    margin: 0;
+    color: #777;
+    font-size: 13px;
+}
+
+.ai-badge {
+    margin-left: auto;
+    background: #e9f8ce;
+    color: #527b00;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.upload-area {
+    min-height: 190px;
+    border: 2px dashed #cbd2c1;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    cursor: pointer;
+    background: #fff;
+    transition: 0.25s;
+    overflow: hidden;
+}
+
+.upload-area:hover,
+.upload-area.drag-over {
+    border-color: #a8e600;
+    background: #fbfff3;
+}
+
+.upload-content {
+    padding: 25px;
+}
+
+.upload-icon {
+    width: 48px;
+    height: 48px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 12px;
+    background: #eff8df;
+    color: #659500;
+    border-radius: 50%;
+    font-size: 28px;
+}
+
+.upload-content h4 {
+    margin: 0 0 8px;
+    font-size: 16px;
+}
+
+.upload-content p {
+    color: #666;
+    font-size: 13px;
+    margin: 0 0 10px;
+}
+
+.upload-content span {
+    color: #999;
+    font-size: 11px;
+}
+
+#foodPreview {
+    display: none;
+    width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.ai-scan-btn {
+    width: 100%;
+    margin-top: 16px;
+    padding: 15px;
+    border: none;
+    border-radius: 10px;
+    background: #baff00;
+    color: #111;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.ai-scan-btn:hover {
+    background: #a5e600;
+    transform: translateY(-2px);
+}
+
+.ai-scan-btn:disabled {
+    opacity: 0.6;
+    cursor: wait;
+    transform: none;
+}
+
+.scan-message {
+    margin-top: 12px;
+    font-size: 13px;
+    color: #555;
+    text-align: center;
+}
+
+@media (max-width: 600px) {
+    .ai-scanner {
+        padding: 16px;
+    }
+
+    .scanner-heading {
+        flex-wrap: wrap;
+    }
+
+    .ai-badge {
+        margin-left: 0;
+    }
+}
+/* CAMERA OPTIONS */
+
+.camera-options {
+    display: flex;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.camera-options button {
+    flex: 1;
+    padding: 14px;
+    border: 1px solid #dce2d5;
+    border-radius: 10px;
+    background: white;
+    color: #222;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.camera-options button:hover {
+    background: #f1f8e6;
+    border-color: #a8e600;
+    transform: translateY(-2px);
+}
+
+@media (max-width: 500px) {
+    .camera-options {
+        flex-direction: column;
+    }
+}
+.camera-options {
+    display: flex;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+.camera-options button {
+    flex: 1;
+    padding: 14px;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    background: white;
+    color: #222;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.camera-options button:hover {
+    border-color: #a8e600;
+    background: #f7ffe8;
+}
+
+@media (max-width: 600px) {
+    .camera-options {
+        flex-direction: column;
+    }
+}

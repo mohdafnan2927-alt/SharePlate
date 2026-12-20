@@ -2,16 +2,24 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+
 /* ---------- Mobile navbar ---------- */
-const menuToggle = $(".menu-toggle"), navLinks = $(".nav-links");
+
+const menuToggle = $(".menu-toggle");
+const navLinks = $(".nav-links");
 
 function setMenu(open) {
+    if (!navLinks || !menuToggle) return;
+
     navLinks.classList.toggle("active", open);
     menuToggle.setAttribute("aria-expanded", open);
 
     const i = $("i", menuToggle);
-    i.classList.toggle("fa-bars", !open);
-    i.classList.toggle("fa-xmark", open);
+
+    if (i) {
+        i.classList.toggle("fa-bars", !open);
+        i.classList.toggle("fa-xmark", open);
+    }
 }
 
 menuToggle?.addEventListener("click", () =>
@@ -28,18 +36,31 @@ document.addEventListener("keydown", e =>
 
 
 /* ---------- Scroll: progress, navbar, hide-on-scroll, back-to-top ---------- */
-const header = $("header"), navbar = $(".navbar"), bar = $("#progress"), toTop = $("#toTop");
 
-let lastY = 0, ticking = false;
+const header = $("header");
+const navbar = $(".navbar");
+const bar = $("#progress");
+const toTop = $("#toTop");
+
+let lastY = 0;
+let ticking = false;
 
 function onScroll() {
     const y = scrollY;
     const max = document.documentElement.scrollHeight - innerHeight;
 
-    bar.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
-    navbar.classList.toggle("scrolled", y > 50);
-    header.classList.toggle("hide", y > lastY && y > 400 && !navLinks.classList.contains("active"));
-    toTop.classList.toggle("show", y > 700);
+    if (bar) {
+        bar.style.transform = `scaleX(${max > 0 ? y / max : 0})`;
+    }
+
+    navbar?.classList.toggle("scrolled", y > 50);
+
+    header?.classList.toggle(
+        "hide",
+        y > lastY && y > 400 && !navLinks?.classList.contains("active")
+    );
+
+    toTop?.classList.toggle("show", y > 700);
 
     lastY = y;
     ticking = false;
@@ -52,28 +73,38 @@ addEventListener("scroll", () => {
     }
 }, { passive: true });
 
-toTop.addEventListener("click", () =>
-    scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" })
+toTop?.addEventListener("click", () =>
+    scrollTo({
+        top: 0,
+        behavior: reduced ? "auto" : "smooth"
+    })
 );
 
 
 /* ---------- Active nav link ---------- */
-const navObs = new IntersectionObserver(es => es.forEach(e => {
-    if (!e.isIntersecting) return;
 
-    $$(".nav-links a").forEach(a => a.classList.remove("active"));
+if ("IntersectionObserver" in window) {
+    const navObs = new IntersectionObserver(es => es.forEach(e => {
+        if (!e.isIntersecting) return;
 
-    $(`.nav-links a[href="#${e.target.id}"]`)?.classList.add("active");
+        $$(".nav-links a").forEach(a =>
+            a.classList.remove("active")
+        );
 
-}), { rootMargin: "-45% 0px -50% 0px" });
+        $(`.nav-links a[href="#${e.target.id}"]`)
+            ?.classList.add("active");
 
-["hero", "about", "contact"].forEach(id => {
-    const el = document.getElementById(id);
-    el && navObs.observe(el);
-});
+    }), { rootMargin: "-45% 0px -50% 0px" });
+
+    ["hero", "about", "contact"].forEach(id => {
+        const el = document.getElementById(id);
+        el && navObs.observe(el);
+    });
+}
 
 
 /* ---------- Hero: staggered headline + image tilt ---------- */
+
 let wi = 0;
 
 $$(".fh1 h1, .sh1 h1").forEach(h => {
@@ -89,7 +120,7 @@ const heroImg = $(".donateimg img");
 if (heroImg && !reduced && matchMedia("(hover:hover)").matches) {
     const box = $(".right");
 
-    box.addEventListener("mousemove", e => {
+    box?.addEventListener("mousemove", e => {
         const r = box.getBoundingClientRect();
 
         const x = (e.clientX - r.left) / r.width - .5;
@@ -99,15 +130,17 @@ if (heroImg && !reduced && matchMedia("(hover:hover)").matches) {
             `rotateY(${x * 10}deg) rotateX(${-y * 8}deg) scale(1.03)`;
     });
 
-    box.addEventListener("mouseleave", () =>
+    box?.addEventListener("mouseleave", () =>
         heroImg.style.transform = ""
     );
 }
 
 
 /* ---------- Cursor spotlight on cards ---------- */
+
 document.addEventListener("pointermove", e => {
     const c = e.target.closest?.(".impact-card, .how-card, .why-card");
+
     if (!c) return;
 
     const r = c.getBoundingClientRect();
@@ -118,8 +151,11 @@ document.addEventListener("pointermove", e => {
 
 
 /* ---------- Ripple on buttons ---------- */
+
 document.addEventListener("click", e => {
-    const b = e.target.closest(".login, .getstarted, .claim, .cta-primary, .cta-secondary");
+    const b = e.target.closest(
+        ".login, .getstarted, .claim, .cta-primary, .cta-secondary"
+    );
 
     if (!b || reduced) return;
 
@@ -140,6 +176,7 @@ document.addEventListener("click", e => {
 
 
 /* ---------- Smooth scroll ---------- */
+
 $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
     const h = a.getAttribute("href");
 
@@ -149,6 +186,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
 
     if (t) {
         e.preventDefault();
+
         t.scrollIntoView({
             behavior: reduced ? "auto" : "smooth"
         });
@@ -157,6 +195,7 @@ $$('a[href^="#"]').forEach(a => a.addEventListener("click", e => {
 
 
 /* ---------- Scroll reveal ---------- */
+
 const revealEls = $$(".how-card, .mission-content, .mission-image, .why-card, .cta-content, .section-heading, .board-tools");
 
 revealEls.forEach(el => {
@@ -167,62 +206,75 @@ revealEls.forEach(el => {
     el.style.setProperty("--d", sibs.indexOf(el) * 100 + "ms");
 });
 
-const ro = new IntersectionObserver((es, o) => es.forEach(e => {
-    if (e.isIntersecting) {
-        e.target.classList.add("visible");
-        o.unobserve(e.target);
-    }
-}), { threshold: .15 });
+if ("IntersectionObserver" in window) {
+    const ro = new IntersectionObserver((es, o) => es.forEach(e => {
+        if (e.isIntersecting) {
+            e.target.classList.add("visible");
+            o.unobserve(e.target);
+        }
+    }), { threshold: .15 });
 
-revealEls.forEach(el => ro.observe(el));
+    revealEls.forEach(el => ro.observe(el));
+} else {
+    revealEls.forEach(el => el.classList.add("visible"));
+}
 
 
 /* ---------- Animated counters ---------- */
+
 const ease = t => 1 - Math.pow(1 - t, 3);
 
-const co = new IntersectionObserver((es, o) => es.forEach(e => {
-    if (!e.isIntersecting) return;
+if ("IntersectionObserver" in window) {
+    const co = new IntersectionObserver((es, o) => es.forEach(e => {
+        if (!e.isIntersecting) return;
 
-    const el = e.target;
-    const txt = el.textContent.trim();
-    const m = txt.match(/^([\d,]+)(.*)$/);
+        const el = e.target;
+        const txt = el.textContent.trim();
+        const m = txt.match(/^([\d,]+)(.*)$/);
 
-    o.unobserve(el);
+        o.unobserve(el);
 
-    if (!m || reduced) return;
+        if (!m || reduced) return;
 
-    const target = +m[1].replace(/,/g, "");
-    const t0 = performance.now();
+        const target = +m[1].replace(/,/g, "");
+        const t0 = performance.now();
 
-    (function tick(now) {
-        const p = Math.min((now - t0) / 1800, 1);
+        (function tick(now) {
+            const p = Math.min((now - t0) / 1800, 1);
 
-        el.textContent =
-            Math.round(target * ease(p)).toLocaleString("en-US") + m[2];
+            el.textContent =
+                Math.round(target * ease(p)).toLocaleString("en-US") + m[2];
 
-        p < 1
-            ? requestAnimationFrame(tick)
-            : (el.textContent = txt);
+            p < 1
+                ? requestAnimationFrame(tick)
+                : (el.textContent = txt);
 
-    })(t0);
+        })(t0);
 
-}), { threshold: .6 });
+    }), { threshold: .6 });
 
-$$(".impact-card h2").forEach(el => co.observe(el));
+    $$(".impact-card h2").forEach(el => co.observe(el));
+}
 
 
 /* ---------- Toasts ---------- */
+
 function toast(msg, undo) {
     const t = document.createElement("div");
 
     t.className = "toast";
     t.setAttribute("role", "status");
-    t.innerHTML = `<span>${msg}</span>`;
+
+    const message = document.createElement("span");
+    message.textContent = msg;
+
+    t.appendChild(message);
 
     if (undo) {
         const b = document.createElement("button");
 
         b.textContent = "Undo";
+
         b.onclick = () => {
             undo();
             close();
@@ -231,7 +283,11 @@ function toast(msg, undo) {
         t.appendChild(b);
     }
 
-    $("#toasts").appendChild(t);
+    const container = $("#toasts");
+
+    if (!container) return;
+
+    container.appendChild(t);
 
     const close = () => {
         t.classList.add("out");
@@ -242,7 +298,7 @@ function toast(msg, undo) {
 }
 
 
-/* ---------- Live food board: Database integration ---------- */
+/* ---------- Live food board: MongoDB integration ---------- */
 
 const grid = $("#foodGrid");
 
@@ -252,6 +308,9 @@ let q = "";
 let deb;
 
 const MAX = 720;
+
+
+/* ---------- Category formatting ---------- */
 
 function getCategory(category = "") {
     const c = category.toLowerCase();
@@ -263,6 +322,16 @@ function getCategory(category = "") {
 
     return category;
 }
+
+
+/* ---------- MongoDB food ID compatibility ---------- */
+
+function getFoodId(food) {
+    return food._id || food.food_id;
+}
+
+
+/* ---------- Expiry formatting ---------- */
 
 function getExpiryMinutes(expiry) {
     return Math.floor((new Date(expiry) - Date.now()) / 60000);
@@ -283,14 +352,14 @@ function fmt(m) {
 }
 
 
-/* ---------- Load food from backend ---------- */
+/* ---------- Load food from MongoDB backend ---------- */
+
 async function loadFood() {
     if (!grid) return;
 
     try {
         grid.innerHTML = `<p class="empty">Loading available food...</p>`;
 
-        // Public endpoint: must be added to your backend.
         const response = await fetch("/api/food/public-available");
 
         if (!response.ok) {
@@ -313,6 +382,7 @@ async function loadFood() {
 
 
 /* ---------- Display food cards ---------- */
+
 function renderFood(quiet = false) {
     if (!grid) return;
 
@@ -322,16 +392,21 @@ function renderFood(quiet = false) {
         const matchesCategory =
             cat === "All" || category === cat;
 
+        const donorName =
+            f.donor_id?.name || f.donor_name || "Donor";
+
         const matchesSearch =
-            `${f.food_name} ${f.donor_name} ${f.category}`
+            `${f.food_name} ${donorName} ${f.category || ""}`
                 .toLowerCase().includes(q);
 
         return matchesCategory && matchesSearch;
+
     }).sort((a, b) =>
         new Date(a.expiry_time) - new Date(b.expiry_time)
     );
 
     grid.innerHTML = list.length ? list.map((f, i) => {
+
         const m = getExpiryMinutes(f.expiry_time);
 
         const cls =
@@ -340,8 +415,13 @@ function renderFood(quiet = false) {
 
         const user = JSON.parse(localStorage.getItem("user") || "{}");
 
+        const foodId = getFoodId(f);
+
+        const donorName =
+            f.donor_id?.name || f.donor_name || "Donor";
+
         const requested = user.role === "ngo" &&
-            localStorage.getItem(`requested_${f.food_id}`) === "true";
+            localStorage.getItem(`requested_${foodId}`) === "true";
 
         return `
         <article class="food-card"
@@ -349,6 +429,7 @@ function renderFood(quiet = false) {
 
             <div class="food-top">
                 <span>${getCategory(f.category)}</span>
+
                 <span>
                     <i class="fa-solid fa-location-dot"></i>
                     ${f.pickup_address || "Location available"}
@@ -360,7 +441,7 @@ function renderFood(quiet = false) {
             <div class="food-meta">
                 <span>
                     <i class="fa-solid fa-store"></i>
-                    ${f.donor_name || "Donor"}
+                    ${donorName}
                 </span>
 
                 <span>
@@ -380,7 +461,7 @@ function renderFood(quiet = false) {
             </div>
 
             <button class="claim ${requested ? "done" : ""}"
-                data-id="${f.food_id}"
+                data-id="${foodId}"
                 ${requested ? "disabled" : ""}>
 
                 ${requested
@@ -391,6 +472,7 @@ function renderFood(quiet = false) {
 
         </article>
         `;
+
     }).join("") : `
         <p class="empty">
             No listings match. Try another category or clear your search.
@@ -400,12 +482,15 @@ function renderFood(quiet = false) {
 
 
 /* ---------- Request food pickup ---------- */
+
 grid?.addEventListener("click", async e => {
+
     const b = e.target.closest(".claim");
 
     if (!b) return;
 
-    const foodId = Number(b.dataset.id);
+    // MongoDB ObjectIds are strings, not numbers
+    const foodId = b.dataset.id;
 
     const token = localStorage.getItem("token");
     const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -429,10 +514,12 @@ grid?.addEventListener("click", async e => {
 
         const response = await fetch("/api/requests", {
             method: "POST",
+
             headers: {
                 "Content-Type": "application/json",
                 "Authorization": `Bearer ${token}`
             },
+
             body: JSON.stringify({
                 food_id: foodId
             })
@@ -458,7 +545,9 @@ grid?.addEventListener("click", async e => {
 
 
 /* ---------- Category filters ---------- */
+
 $$(".chip").forEach(c => c.addEventListener("click", () => {
+
     cat = c.dataset.cat;
 
     $$(".chip").forEach(x =>
@@ -470,17 +559,21 @@ $$(".chip").forEach(c => c.addEventListener("click", () => {
 
 
 /* ---------- Food search ---------- */
+
 $("#foodSearch")?.addEventListener("input", e => {
+
     clearTimeout(deb);
 
     deb = setTimeout(() => {
         q = e.target.value.trim().toLowerCase();
         renderFood();
     }, 200);
+
 });
 
 
 /* ---------- Refresh food board ---------- */
+
 loadFood();
 
 setInterval(() => {

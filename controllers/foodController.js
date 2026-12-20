@@ -1,4 +1,4 @@
-const db = require("../db");
+const Food = require("../models/Food");
 
 // Add food donation
 const addFood = async (req, res) => {
@@ -15,72 +15,128 @@ const addFood = async (req, res) => {
             longitude
         } = req.body;
 
-        if (!food_name || !category || !quantity || !quantity_unit || !expiry_time || !pickup_address) {
-            return res.status(400).json({ message: "Required fields missing" });
+        if (
+            !food_name ||
+            !category ||
+            quantity === undefined ||
+            quantity === null ||
+            Number(quantity) <= 0 ||
+            !quantity_unit ||
+            !expiry_time ||
+            !pickup_address
+        ) {
+            return res.status(400).json({
+                message: "Required fields missing or invalid"
+            });
         }
 
-        const [result] = await db.query(
-            `INSERT INTO food_donations
-            (donor_id, food_name, category, quantity, quantity_unit,
-            description, expiry_time, pickup_address, latitude, longitude)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-                req.user.user_id,
-                food_name,
-                category,
-                quantity,
-                quantity_unit,
-                description || null,
-                expiry_time,
-                pickup_address,
-                latitude || null,
-                longitude || null
-            ]
-        );
+        const validCoordinates =
+            latitude !== undefined &&
+            longitude !== undefined &&
+            latitude !== null &&
+            longitude !== null &&
+            latitude !== "" &&
+            longitude !== "" &&
+            Number.isFinite(Number(latitude)) &&
+            Number.isFinite(Number(longitude)) &&
+            Number(latitude) >= -90 &&
+            Number(latitude) <= 90 &&
+            Number(longitude) >= -180 &&
+            Number(longitude) <= 180;
+
+        const food = await Food.create({
+            donor_id: req.user.user_id,
+            food_name,
+            category,
+            quantity: Number(quantity),
+            quantity_unit,
+            description,
+            expiry_time,
+            pickup_address,
+
+            latitude: validCoordinates ? Number(latitude) : undefined,
+            longitude: validCoordinates ? Number(longitude) : undefined
+        });
 
         res.status(201).json({
             message: "Food donation added successfully",
-            food_id: result.insertId
+            food_id: food._id
         });
 
     } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Failed to add donation" });
+        console.error("Add food error:", error);
+
+        res.status(500).json({
+            message: "Failed to add donation"
+        });
     }
 };
+
 
 // Get donor's donations
-const getMyFoods = async (req, res) => {
+const getMyDonations = async (req, res) => {
     try {
-        const [foods] = await db.query(
-            "SELECT * FROM food_donations WHERE donor_id = ? ORDER BY created_at DESC",
-            [req.user.user_id]
-        );
+        const foods = await Food.find({
+            donor_id: req.user.user_id
+        }).sort({ created_at: -1 });
 
         res.json(foods);
 
     } catch (error) {
-        res.status(500).json({ message: "Failed to fetch donations" });
+        console.error(error);
+
+        res.status(500).json({
+            message: "Failed to fetch donations"
+        });
     }
 };
+
 
 // Get all available donations
-const getAvailableFoods = async (req, res) => {
+const getAvailableFood = async (req, res) => {
     try {
-        const [foods] = await db.query(
-            `SELECT f.*, u.name AS donor_name
-             FROM food_donations f
-             JOIN users u ON f.donor_id = u.user_id
-             WHERE f.status = 'available'
-             AND f.expiry_time > NOW()
-             ORDER BY f.expiry_time ASC`
-        );
+        const foods = await Food.find({
+            status: "available",
+            expiry_time: { $gt: new Date() }
+        })
+            .populate("donor_id", "name phone")
+            .sort({ expiry_time: 1 });
 
         res.json(foods);
 
     } catch (error) {
-        res.status(500).json({ message: "Failed to fetch available food" });
+        console.error(error);
+
+        res.status(500).json({
+            message: "Failed to fetch available food"
+        });
     }
 };
 
-module.exports = { addFood, getMyFoods, getAvailableFoods };
+
+// Get public available donations
+const getPublicAvailableFood = async (req, res) => {
+    try {
+        const foods = await Food.find({
+            status: "available",
+            expiry_time: { $gt: new Date() }
+        }).sort({ expiry_time: 1 });
+
+        res.json(foods);
+
+    } catch (error) {
+        console.error(error);
+
+        res.status(500).json({
+            message: "Failed to fetch public food"
+        });
+    }
+};
+
+
+module.exports = {
+    addFood,
+    getMyDonations,
+    getAvailableFood,
+    getPublicAvailableFood
+};
