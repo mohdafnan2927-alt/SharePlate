@@ -48,14 +48,32 @@ exports.login = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        const user = await User.findOne({ email });
+        const user = await User.findOne({
+            email: email.trim().toLowerCase()
+        });
+
+        console.log("Login email:", email.trim().toLowerCase());
+        console.log("User found:", !!user);
+        console.log("User role:", user?.role);
+
+        if (user) {
+            console.log(
+                "Password matches:",
+                await bcrypt.compare(password, user.password)
+            );
+        }
 
         if (!user || !(await bcrypt.compare(password, user.password))) {
-            return res.status(401).json({ message: "Invalid email or password" });
+            return res.status(401).json({
+                message: "Invalid email or password"
+            });
         }
 
         const token = jwt.sign(
-            { user_id: user._id.toString(), role: user.role },
+            {
+                user_id: user._id.toString(),
+                role: user.role
+            },
             process.env.JWT_SECRET,
             { expiresIn: "1d" }
         );
@@ -63,6 +81,7 @@ exports.login = async (req, res) => {
         res.json({
             message: "Login successful",
             token,
+            redirect: `${user.role}-dashboard.html`,
             user: {
                 user_id: user._id,
                 name: user.name,
@@ -72,6 +91,7 @@ exports.login = async (req, res) => {
         });
 
     } catch (error) {
+        console.error(error);
         res.status(500).json({ message: error.message });
     }
 };

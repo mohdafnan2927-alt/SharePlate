@@ -24,6 +24,9 @@ app.use("/api/requests", requestRoutes);
 
 const aiRoutes = require("./routes/aiRoutes");
 app.use("/api/ai", aiRoutes);
+
+const adminRoutes = require("./routes/adminRoutes");
+app.use("/api/admin", adminRoutes);
 // Homepage
 app.get("/", (req, res) => {
     res.sendFile(path.join(__dirname, "indexs.html"));
